@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>扣肉工作台</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="扣肉工作台">
+<meta name="theme-color" content="#16a34a">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="data:application/json;utf8,{%22name%22:%22%E6%89%A3%E8%82%89%E5%B7%A5%E4%BD%9C%E5%8F%B0%22,%22short_name%22:%22%E6%89%A3%E8%82%89%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23f6f7f9%22,%22theme_color%22:%22%2316a34a%22,%22icons%22:[{%22src%22:%22apple-touch-icon.png%22,%22sizes%22:%22180x180%22,%22type%22:%22image/png%22}]}"/>
+
+<style>
+  :root {
+    --green-50: #f0fdf4; --green-100: #dcfce7; --green-200: #bbf7d0; --green-300: #86efac;
+    --green-400: #4ade80; --green-500: #22c55e; --green-600: #16a34a; --green-700: #15803d;
+    --green-800: #166534; --green-900: #14532d;
+    --text-main: #1f2937; --text-sub: #6b7280; --text-light: #9ca3af;
+    --bg-body: #f6f7f9; --card-bg: #ffffff;
+    --shadow: 0 4px 20px rgba(0,0,0,0.06); --shadow-sm: 0 2px 8px rgba(0,0,0,0.04);
+    --radius: 18px; --radius-sm: 12px;
+    --header-h: 64px; --tabbar-h: 72px; --tabbar-base-h: 64px;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg-body); color: var(--text-main);
+    width: 100%; height: 100%; overflow: hidden;
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  }
+  #app { position: absolute; inset: 0; display: flex; }
+
+  /* 桌面端左侧导航 */
+  .sidebar {
+    width: 220px; background: #fff; border-right: 1px solid #e5e7eb; display: flex; flex-direction: column;
+    padding: 24px 16px; flex-shrink: 0; height: 100%; overflow-y: auto;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; padding-left: 8px; }
+  .brand-icon { width: 42px; height: 42px; border-radius: 14px; background: linear-gradient(135deg, var(--green-400), var(--green-600)); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 22px; font-weight: bold; }
+  .brand-text h1 { margin: 0; font-size: 18px; color: var(--green-900); }
+  .brand-text p { margin: 2px 0 0; font-size: 12px; color: var(--text-sub); }
+  .nav-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; cursor: pointer; color: var(--text-sub); transition: all .2s; font-size: 14px; font-weight: 500; }
+  .nav-item:hover { background: var(--green-50); color: var(--green-700); }
+  .nav-item.active { background: var(--green-600); color: #fff; box-shadow: 0 4px 12px rgba(34,197,94,.35); }
+  .nav-item .icon { font-size: 20px; }
+
+  /* 主内容区 */
+  .main { flex: 1; position: relative; min-width: 0; height: 100%; }
+  .header {
+    position: absolute; top: 0; left: 0; right: 0; height: var(--header-h);
+    background: #fff; border-bottom: 1px solid #f3f4f6; display: flex; align-items: center;
+    justify-content: space-between; padding: 0 20px; z-index: 10;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .header-title { font-size: 19px; font-weight: 700; }
+  .header-date { font-size: 13px; color: var(--text-sub); }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 10px; border: none; background: var(--green-50); color: var(--green-700); display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; }
+  .icon-btn:hover { background: var(--green-100); }
+
+  .content {
+    position: absolute; top: var(--header-h); left: 0; right: 0; bottom: 0;
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain;
+    padding: 20px;
+  }
+  .section { display: none; }
+  .section.active { display: block; animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: translateY(0);} }
+
+  /* 卡片 */
+  .card { background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px; margin-bottom: 16px; }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .card-title { font-size: 16px; font-weight: 700; }
+  .card-subtitle { font-size: 13px; color: var(--text-sub); margin-top: 4px; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .badge-green { background: var(--green-100); color: var(--green-700); }
+  .badge-orange { background: #fef3c7; color: #b45309; }
+  .badge-blue { background: #dbeafe; color: #1d4ed8; }
+
+  /* 首页 */
+  .home-header { margin-bottom: 24px; }
+  .home-greeting { font-size: 14px; color: var(--text-sub); }
+  .home-name { font-size: 24px; font-weight: 800; margin-top: 4px; }
+  .module-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .module-card {
+    background: #fff; border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-sm); cursor: pointer;
+    transition: all .2s; position: relative; border: 1px solid transparent;
+  }
+  .module-card:hover, .module-card:active { transform: translateY(-2px); box-shadow: var(--shadow); border-color: var(--green-200); }
+  .module-icon { width: 48px; height: 48px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 12px; background: var(--green-50); }
+  .module-card h3 { margin: 0 0 6px; font-size: 16px; font-weight: 700; }
+  .module-card p { margin: 0; font-size: 12px; color: var(--text-sub); line-height: 1.5; }
+  .module-count {
+    position: absolute; top: 12px; right: 12px; min-width: 22px; height: 22px; border-radius: 11px;
+    background: #ef4444; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; padding: 0 6px;
+  }
+
+  /* 今日概览 */
+  .today-overview { background: linear-gradient(135deg, var(--green-500), var(--green-700)); border-radius: var(--radius); padding: 20px; color: #fff; margin-bottom: 20px; box-shadow: 0 8px 24px rgba(22,163,74,.25); }
+  .today-overview h2 { margin: 0 0 12px; font-size: 18px; }
+  .overview-stats { display: flex; gap: 24px; }
+  .overview-stat { display: flex; flex-direction: column; }
+  .overview-stat .num { font-size: 28px; font-weight: 800; }
+  .overview-stat .label { font-size: 12px; opacity: .9; }
+
+  /* 统计卡片 */
+  .stats-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 16px; }
+  .stat-card { background: var(--card-bg); border-radius: var(--radius); box-shadow: var(--shadow-sm); padding: 18px; text-align: center; }
+  .stat-value { font-size: 28px; font-weight: 800; color: var(--green-600); line-height: 1; }
+  .stat-label { font-size: 13px; color: var(--text-sub); margin-top: 8px; }
+
+  /* 任务 */
+  .task-list { display: flex; flex-direction: column; gap: 10px; }
+  .task-item { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; background: #fff; box-shadow: var(--shadow-sm); transition: .2s; position: relative; overflow: hidden; }
+  .task-item.done { background: var(--green-50); }
+  .task-item.done .task-title { text-decoration: line-through; color: var(--text-sub); }
+  .task-check { width: 22px; height: 22px; border: 2px solid var(--green-400); border-radius: 6px; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: .2s; margin-top: 2px; }
+  .task-item.done .task-check { background: var(--green-600); border-color: var(--green-600); }
+  .task-item.done .task-check::after { content: "✓"; color: #fff; font-size: 13px; font-weight: bold; }
+  .task-body { flex: 1; }
+  .task-title { font-size: 15px; font-weight: 600; }
+  .task-meta { font-size: 12px; color: var(--text-sub); margin-top: 4px; }
+  .task-tag { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-top: 6px; font-weight: 500; }
+  .tag-daily { background: var(--green-100); color: var(--green-700); }
+  .tag-extra { background: #f3f4f6; color: #4b5563; }
+  .task-actions { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+  .task-edit, .task-delete { font-size: 12px; color: var(--text-sub); cursor: pointer; padding: 4px; }
+  .task-delete { color: #ef4444; }
+
+  /* 历史 */
+  .history-group { border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
+  .history-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f9fafb; cursor: pointer; }
+  .history-date { font-size: 14px; font-weight: 600; }
+  .history-toggle { font-size: 12px; color: var(--text-sub); transition: transform .2s; }
+  .history-group.open .history-toggle { transform: rotate(90deg); }
+  .history-body { display: none; padding: 12px 16px; }
+  .history-group.open .history-body { display: block; }
+  .history-task { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-bottom: 1px solid #f3f4f6; font-size: 13px; }
+  .history-task:last-child { border-bottom: none; }
+  .history-task .task-check { width: 18px; height: 18px; margin-top: 0; border-width: 1.5px; }
+
+  /* 视频卡片 */
+  .video-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+  .video-card { border: 1px solid #e5e7eb; border-radius: 14px; padding: 16px; background: #fff; }
+  .video-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+  .video-meta { font-size: 12px; color: var(--text-sub); margin-bottom: 10px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .video-points { font-size: 13px; color: #374151; line-height: 1.7; margin-bottom: 12px; }
+  .video-actions { display: flex; gap: 8px; }
+
+  .tip-card { background: var(--green-50); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .tip-title { font-size: 14px; font-weight: 700; color: var(--green-800); margin-bottom: 8px; }
+  .tip-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 2; color: #374151; }
+  .form-row { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+  input[type=text], input[type=url], input[type=password], textarea, select { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none; font-family: inherit; background: #fff; }
+  input[type=text]:focus, input[type=url]:focus, input[type=password]:focus, textarea:focus, select:focus { border-color: var(--green-400); }
+  .input-full { flex: 1; min-width: 160px; }
+  textarea { width: 100%; min-height: 80px; resize: vertical; }
+  .record-list { display: flex; flex-direction: column; gap: 12px; }
+  .record-item { border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; background: #fff; }
+  .record-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .record-title { font-weight: 700; font-size: 14px; }
+  .record-date { font-size: 12px; color: var(--text-sub); }
+  .record-body { font-size: 13px; color: #374151; line-height: 1.7; }
+  .empty-state { text-align: center; padding: 40px; color: var(--text-sub); font-size: 14px; }
+  .delete-btn { color: #ef4444; font-size: 12px; cursor: pointer; margin-left: 10px; }
+
+  .btn { border: none; border-radius: 10px; padding: 8px 14px; font-size: 13px; cursor: pointer; transition: .2s; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+  .btn-primary { background: var(--green-600); color: #fff; }
+  .btn-primary:hover { background: var(--green-700); }
+  .btn-outline { background: #fff; color: var(--green-700); border: 1px solid var(--green-200); }
+  .btn-outline:hover { background: var(--green-50); }
+
+  /* 金句 */
+  .quote-big { background: linear-gradient(135deg, var(--green-50), #fff); border: 1px solid var(--green-200); border-radius: var(--radius); padding: 28px; text-align: center; font-size: 18px; font-weight: 600; line-height: 1.8; color: var(--green-900); margin-bottom: 16px; }
+  .quote-source { font-size: 13px; color: var(--text-sub); margin-top: 16px; font-weight: normal; }
+  .quote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .quote-card { background: #fff; border-radius: 12px; padding: 16px; font-size: 14px; line-height: 1.7; box-shadow: var(--shadow-sm); }
+  .quote-card .q-source { font-size: 12px; color: var(--text-sub); margin-top: 10px; }
+  .filter-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+  .tab { padding: 6px 12px; border-radius: 20px; font-size: 13px; cursor: pointer; border: 1px solid #e5e7eb; background: #fff; color: var(--text-sub); }
+  .tab.active { background: var(--green-600); color: #fff; border-color: var(--green-600); }
+
+  /* 底部Tab栏 */
+  .tabbar {
+    display: none; position: fixed; bottom: 0; left: 0; right: 0;
+    height: calc(var(--tabbar-base-h) + env(safe-area-inset-bottom, 0px));
+    background: var(--bg-body); border-top: 1px solid #f3f4f6;
+    padding: 0 16px; padding-bottom: env(safe-area-inset-bottom, 0px);
+    z-index: 100; justify-content: space-around; align-items: flex-start; padding-top: 8px;
+  }
+  .tabbar-item { display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 8px; font-size: 26px; color: var(--text-light); transition: .15s; position: relative; width: 56px; height: 44px; }
+  .tabbar-item.active { color: var(--green-600); transform: scale(1.1); }
+  .tabbar-center {
+    width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(135deg, var(--green-400), var(--green-600));
+    color: #fff; display: flex; align-items: center; justify-content: center; font-size: 30px;
+    box-shadow: 0 6px 16px rgba(22,163,74,.35); margin-top: -22px; border: 4px solid var(--bg-body);
+    position: relative; top: auto; transition: transform .15s;
+  }
+  .tabbar-center:active { transform: scale(0.95); }
+
+  /* 弹窗 */
+  .modal-mask { position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .modal-mask.show { display: flex; }
+  .modal { background: #fff; border-radius: 16px; padding: 24px; width: 90%; max-width: 420px; max-height: 85vh; overflow-y: auto; }
+  .modal h3 { margin: 0 0 14px; font-size: 18px; }
+  .modal .field { margin-bottom: 12px; }
+  .modal .field label { display: block; font-size: 13px; color: var(--text-sub); margin-bottom: 6px; }
+  .modal .field input, .modal .field select { width: 100%; }
+  .modal .field textarea { width: 100%; min-height: 60px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
+  .modal-tip { background: var(--green-50); border-radius: 10px; padding: 12px; font-size: 12px; color: var(--text-sub); line-height: 1.7; margin-bottom: 14px; }
+
+  .toast { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); background: rgba(0,0,0,.8); color: #fff; padding: 10px 20px; border-radius: 20px; font-size: 13px; z-index: 300; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  /* 桌面端隐藏Tab栏 */
+  @media (min-width: 769px) { .tabbar { display: none !important; } .content { bottom: 0; } }
+
+  /* 移动端 */
+  @media (max-width: 768px) {
+    :root { --header-h: calc(56px + env(safe-area-inset-top, 0px)); --tabbar-base-h: 64px; --tabbar-h: calc(var(--tabbar-base-h) + env(safe-area-inset-bottom, 0px)); }
+    .sidebar { display: none; }
+    .main { width: 100%; }
+    .header { padding: env(safe-area-inset-top, 0px) 16px 0; }
+    .header-title { font-size: 18px; }
+    .header-right .btn-outline { display: none; }
+    .content { padding: 16px; bottom: var(--tabbar-h); }
+    .module-grid { gap: 12px; }
+    .module-card { padding: 16px; }
+    .module-icon { width: 44px; height: 44px; font-size: 22px; }
+    .module-card h3 { font-size: 15px; }
+    .tabbar { display: flex; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .video-grid, .quote-grid { grid-template-columns: 1fr; }
+  }
+
+  /* 启动画面 */
+  #splash { position: fixed; inset: 0; background: #16a34a; z-index: 9999; display: flex; align-items: center; justify-content: center; transition: opacity .5s; }
+  #splash .logo { width: 110px; height: 110px; background: white; border-radius: 26px; display: flex; align-items: center; justify-content: center; color: #16a34a; font-size: 66px; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div id="splash"><div class="logo">扣</div></div>
+
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">🥩</div>
+      <div class="brand-text"><h1>扣肉工作台</h1><p>每日成长 · 绿色生活</p></div>
+    </div>
+    <ul class="nav-list">
+      <li class="nav-item active" data-section="home"><span class="icon">🏠</span><span>首页</span></li>
+      <li class="nav-item" data-section="daily"><span class="icon">📋</span><span>每日计划</span></li>
+      <li class="nav-item" data-section="workout"><span class="icon">🤸</span><span>运动矫正</span></li>
+      <li class="nav-item" data-section="xiaohongshu"><span class="icon">📕</span><span>小红书运营</span></li>
+      <li class="nav-item" data-section="outfit"><span class="icon">👗</span><span>每日穿搭</span></li>
+      <li class="nav-item" data-section="reading"><span class="icon">📖</span><span>读书金句</span></li>
+    </ul>
+  </aside>
+
+  <div class="main">
+    <header class="header">
+      <div class="header-left">
+        <div class="header-title" id="page-title">扣肉工作台</div>
+        <div class="header-date" id="current-date"></div>
+      </div>
+      <div class="header-right">
+        <button class="btn btn-outline" onclick="exportData()">备份</button>
+        <button class="icon-btn" onclick="resetToday()" title="刷新今日">🔄</button>
+      </div>
+    </header>
+
+    <main class="content">
+
+      <!-- 首页 -->
+      <section id="home" class="section active">
+        <div class="home-header">
+          <div class="home-greeting" id="greeting">晚上好</div>
+          <div class="home-name">扣肉工作台</div>
+        </div>
+        <div class="today-overview">
+          <h2>📊 今日概览</h2>
+          <div class="overview-stats">
+            <div class="overview-stat"><span class="num" id="overview-todo">0</span><span class="label">待完成</span></div>
+            <div class="overview-stat"><span class="num" id="overview-done">0</span><span class="label">已完成</span></div>
+            <div class="overview-stat"><span class="num" id="overview-rate">0%</span><span class="label">完成率</span></div>
+          </div>
+        </div>
+        <div class="card-header" style="padding:0 4px 14px;"><span class="card-title">📦 模块</span></div>
+        <div class="module-grid" id="module-grid"></div>
+      </section>
+
+      <!-- 每日计划 -->
+      <section id="daily" class="section">
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-value" id="stat-todo">0</div><div class="stat-label">待完成</div></div>
+          <div class="stat-card"><div class="stat-value" id="stat-done">0</div><div class="stat-label">已完成</div></div>
+          <div class="stat-card"><div class="stat-value" id="stat-rate">0%</div><div class="stat-label">完成率</div></div>
+          <div class="stat-card"><div class="stat-value" id="stat-streak">1</div><div class="stat-label">连续天数</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">🌱 今日必做</div><div class="card-subtitle">每天雷打不动的习惯任务（长按可编辑）</div></div><span class="badge badge-green" id="daily-progress">0/0</span></div>
+          <div class="task-list" id="daily-tasks"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">✨ 创作/成长任务</div><div class="card-subtitle">内容、学习、复盘</div></div><button class="btn btn-primary" onclick="addTaskPrompt()">+ 添加任务</button></div>
+          <div class="task-list" id="custom-tasks"></div>
+          <div class="empty-state" id="custom-empty" style="display:none">暂无自定义任务</div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">📚 历史记录</div><div class="card-subtitle">按日期折叠查看往期</div></div></div>
+          <div id="history-container"></div>
+        </div>
+      </section>
+
+      <!-- 运动矫正 -->
+      <section id="workout" class="section">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">🤸 体态矫正计划</div><div class="card-subtitle">针对骨盆前倾、肩膀内扣、圆肩驼背</div></div><span class="badge badge-green" id="workout-progress">0/0</span></div>
+          <div class="tip-card"><div class="tip-title">训练原则</div><ul class="tip-list"><li>先松解紧张肌群，再强化薄弱肌群</li><li>动作质量 > 数量，保持呼吸均匀</li><li>连续打卡21天，体态明显改善</li></ul></div>
+        </div>
+        <div class="video-grid" id="workout-videos"></div>
+      </section>
+
+      <!-- 小红书 -->
+      <section id="xiaohongshu" class="section">
+        <div class="card"><div class="card-header"><div><div class="card-title">📕 好物分享爆款拆解方法论</div></div></div><div id="xhs-method"></div></div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">🔍 爆款笔记拆解记录</div></div></div>
+          <div class="form-row">
+            <input type="text" class="input-full" id="xhs-note-title" placeholder="笔记标题" onblur="autoSaveDraft()">
+            <input type="text" id="xhs-note-cover" placeholder="封面特点" onblur="autoSaveDraft()">
+          </div>
+          <input type="text" id="xhs-note-title2" placeholder="标题套路" style="width:100%;margin-bottom:12px;" onblur="autoSaveDraft()">
+          <textarea id="xhs-note-analysis" placeholder="拆解分析..." onblur="autoSaveDraft()"></textarea>
+          <div style="margin-top:10px; text-align:right;"><button class="btn btn-primary" onclick="addXhsNote()">+ 添加拆解</button></div>
+          <div class="record-list" id="xhs-notes"></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">📝 内容复盘</div></div></div>
+          <div class="form-row"><input type="text" class="input-full" id="xhs-post-title" placeholder="发布内容标题" onblur="autoSaveDraft()"><input type="text" id="xhs-post-data" placeholder="点赞/收藏/评论" onblur="autoSaveDraft()"></div>
+          <textarea id="xhs-post-review" placeholder="复盘：哪些地方可以优化？" onblur="autoSaveDraft()"></textarea>
+          <div style="margin-top:10px; text-align:right;"><button class="btn btn-primary" onclick="addXhsReview()">+ 添加复盘</button></div>
+          <div class="record-list" id="xhs-reviews"></div>
+        </div>
+      </section>
+
+      <!-- 穿搭 -->
+      <section id="outfit" class="section">
+        <div class="card"><div class="card-header"><div><div class="card-title">👗 穿搭知识库</div></div></div><div id="outfit-knowledge"></div></div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">📸 每日穿搭记录</div></div></div>
+          <div class="form-row"><input type="text" class="input-full" id="outfit-desc" placeholder="今天穿了什么？" onblur="autoSaveDraft()"><input type="text" id="outfit-scene" placeholder="场景" onblur="autoSaveDraft()"></div>
+          <textarea id="outfit-thought" placeholder="搭配思路..." onblur="autoSaveDraft()"></textarea>
+          <div style="margin-top:10px; text-align:right;"><button class="btn btn-primary" onclick="addOutfit()">+ 记录穿搭</button></div>
+          <div class="record-list" id="outfit-records"></div>
+        </div>
+      </section>
+
+      <!-- 金句 -->
+      <section id="reading" class="section">
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">📖 每日金句</div></div><button class="btn btn-primary" onclick="randomQuote()">🎲 随机</button></div>
+          <div class="quote-big" id="quote-today">点击下方按钮，开始今日阅读<div class="quote-source">— 扣肉工作台</div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div><div class="card-title">🏷️ 分类浏览</div></div></div>
+          <div class="filter-tabs" id="quote-tabs"></div>
+          <div class="quote-grid" id="quote-grid"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+</div>
+
+<!-- 底部Tab栏 -->
+<nav class="tabbar" id="tabbar">
+  <div class="tabbar-item active" data-section="home" title="首页">🏠</div>
+  <div class="tabbar-item" data-section="daily" title="计划">📋</div>
+  <div class="tabbar-item tabbar-center" onclick="quickAdd()" title="快速添加">+</div>
+  <div class="tabbar-item" data-section="workout" title="运动">🤸</div>
+  <div class="tabbar-item" data-section="reading" title="金句">📖</div>
+</nav>
+
+<!-- 任务编辑弹窗 -->
+<div class="modal-mask" id="task-modal">
+  <div class="modal">
+    <h3 id="task-modal-title">编辑任务</h3>
+    <div class="field"><label>任务名称</label><input type="text" id="edit-task-title" placeholder="例如：运动30分钟"></div>
+    <div class="field"><label>任务说明</label><textarea id="edit-task-desc" placeholder="可选"></textarea></div>
+    <div class="field"><label>标签</label><select id="edit-task-tag"><option value="每日必做">每日必做</option><option value="自定义">自定义</option><option value="创作">创作</option><option value="学习">学习</option><option value="复盘">复盘</option></select></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="deleteTask()" style="color:#ef4444;border-color:#fecaca;" id="edit-task-delete">删除</button>
+      <button class="btn btn-outline" onclick="closeTaskModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveTaskEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 同步弹窗 -->
+<div class="modal-mask" id="sync-modal">
+  <div class="modal">
+    <h3>☁️ 云端同步</h3>
+    <div class="modal-tip">连接 Supabase 后可在多设备同步。未连接时数据仅保存在本地。</div>
+    <div class="field"><label>Supabase URL</label><input type="text" id="supabase-url" placeholder="https://xxxxx.supabase.co"></div>
+    <div class="field"><label>Supabase Anon Key</label><input type="password" id="supabase-key" placeholder="eyJhbGci..."></div>
+    <div class="field"><label>设备名称</label><input type="text" id="device-name" placeholder="iPhone"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeSyncModal()">取消</button>
+      <button class="btn btn-outline" onclick="disconnectCloud()" style="color:#ef4444;border-color:#fecaca;">断开</button>
+      <button class="btn btn-primary" onclick="connectCloud()">连接</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= 数据 ================= */
+const DEFAULT_TASKS = [
+  { id: 't1', title: '抖音打卡领奖品', desc: '完成每日签到/任务，领取奖励', tag: '每日必做', tagClass: 'tag-daily' },
+  { id: 't2', title: '运动30分钟', desc: '体态矫正训练，改善骨盆前倾与肩膀内扣', tag: '每日必做', tagClass: 'tag-daily' },
+  { id: 't3', title: '阅读人民日报金句10分钟', desc: '积累素材，提升表达', tag: '每日必做', tagClass: 'tag-daily' }
+];
+
+const MODULES = [
+  { id: 'daily', icon: '📋', title: '每日计划', desc: '今日任务打卡', color: '#dcfce7' },
+  { id: 'workout', icon: '🤸', title: '运动矫正', desc: '体态跟练视频', color: '#dbeafe' },
+  { id: 'xiaohongshu', icon: '📕', title: '小红书运营', desc: '爆款拆解复盘', color: '#fee2e2' },
+  { id: 'outfit', icon: '👗', title: '每日穿搭', desc: '穿搭知识记录', color: '#f3e8ff' },
+  { id: 'reading', icon: '📖', title: '读书金句', desc: '每日阅读积累', color: '#fef3c7' }
+];
+
+const WORKOUT_VIDEOS = [
+  { id: 'w1', title: '如何高效改善骨盆前倾与驼背', platform: 'B站', url: 'https://www.bilibili.com/video/BV1FtgS6eEEX/', target: '骨盆前倾+驼背', points: '骨科医生/兵哥哥推荐，针对骨盆前倾和驼背，动作简单可跟练。', duration: '10-15分钟' },
+  { id: 'w2', title: '15min骨盆前倾矫正跟练版', platform: 'B站', url: 'https://www.bilibili.com/list/ml134318510?oid=113785545233262&bvid=BV1jorSYVEPH', target: '骨盆前倾', points: '15分钟完整跟练，适合睡前或晨起练习，拉伸髋屈肌、强化臀腹。', duration: '15分钟' },
+  { id: 'w3', title: '骨盆矫正合集（前倾/前移/后倾/侧倾/旋转）', platform: '知乎视频', url: 'https://www.zhihu.com/zvideo/1608222242436952064', target: '骨盆综合', points: '徒手训练，居家可完成，覆盖多种骨盆问题，先评估再练习。', duration: '20-30分钟' },
+  { id: 'w4', title: '圆肩驼背矫正｜3个动作从拉伸到强化（上肢篇）', platform: 'B站', url: 'https://www.bilibili.com/video/BV1Zcgv6RECh/', target: '圆肩驼背', points: '弹力带过顶伸展、穿针式伸展、Y-T-W伸展，打开胸腔强化背部。', duration: '10分钟' },
+  { id: 'w5', title: '体态大师：开肩女王（圆肩/肩膀内扣/肱骨前移）', platform: 'B站', url: 'https://www.bilibili.com/list/ml994097469?oid=297197793&bvid=BV1CF411475p', target: '肩膀内扣', points: '40秒正式跟练，纠正胸廓和肩部排列，让肩部自然舒展。', duration: '5-8分钟' },
+  { id: 'w6', title: '肩膀内扣｜2分钟肩内扣改善动作拆解', platform: '抖音', url: 'https://www.douyin.com/video/7640434878669115471', target: '肩膀内扣', points: '针对侧面内扣、背面翼状肩胛、含胸驼背，动作拆解清晰。', duration: '2分钟×3组' },
+  { id: 'w7', title: '侧睡肩膀内扣 开肩美背跟练', platform: '抖音', url: 'https://www.douyin.com/video/7666442527309958442', target: '肩膀内扣+开肩', points: '适合长期侧睡人群，开肩美背，改善肩内扣。', duration: '10分钟' },
+  { id: 'w8', title: '整体体态矫正 30分钟跟练', platform: 'B站/抖音', url: 'https://www.bilibili.com/video/search?keyword=体态矫正30分钟跟练', target: '整体体态', points: '综合训练，包含拉伸、核心、背部强化，可作为每日主训练。', duration: '30分钟' }
+];
+
+const XHS_METHOD = {
+  cover_elements: ['痛点对比型：使用前 vs 使用后，视觉冲击强','信息密集型：大字报+多卖点，一眼看出价值','氛围场景型：真实使用场景，提升代入感','人物出镜型：真人手持产品，增加信任感','封面文字：控制在8-12字，关键词前置','配色统一：不超过3种主色'],
+  title_formulas: ['数字法：「3个让XX变好用的小技巧」','对比法：「踩雷10次后，终于找到这款」','痛点法：「骨盆前倾别乱练，先做这个」','身份法：「打工人必备的5件好物」','悬念法：「用了三个月，才敢说真话」','情绪法：「救命！这个真的太好用了」'],
+  content_structure: ['开头（0-2行）：直击痛点或展示结果，留住用户','正文：分点说明，每点配表情/小标题，便于扫读','植入体验：真实使用场景+具体感受，避免硬广','结尾：引导互动（提问/投票/收藏），提升评论率','标签：5-8个精准话题，包含大词+长尾词'],
+  recreation_tips: ['像素级借鉴结构，替换为自己的产品和场景','把爆款标题改写成自己的版本，保留核心钩子','封面参考排版，但用自己的配色和字体风格','找到爆款评论区的高赞问题，作为下期选题','同一选题用不同封面/标题做AB测试'],
+  review_checklist: ['点击率：封面是否3秒内抓住眼球？','完播率：开头是否足够吸引人？','互动率：是否有明确的点赞/收藏/评论引导？','涨粉率：内容是否有持续关注的价值？','转化：是否清晰传达了产品价值？']
+};
+
+const OUTFIT_KNOWLEDGE = {
+  color_formulas: ['同色系：全身同一颜色不同深浅，显高显高级','邻近色：色环相邻两色搭配，柔和不出错','对比色：蓝+橙/黄+紫，小面积点缀更吸睛','基础色+亮色：黑白灰驼为主，包包/鞋子提亮','上浅下深：稳重显瘦；上深下浅：活泼显高'],
+  basic_items: ['白T恤/白衬衫：万能内搭','直筒牛仔裤：修饰腿型','西装外套/风衣：提升气场','小黑裙/小白鞋：经典不过时','针织衫/卫衣：舒适百搭','高腰裤/半身裙：优化比例'],
+  body_type_tips: ['梨形身材：上繁下简，突出腰线，A字裙/阔腿裤遮胯','苹果形：弱化上半身，选择V领/垂感面料，露腿','H形：制造腰线，叠穿增加层次','小个子：高腰+同色系，避免横向分割','肩宽：避免垫肩，选择大V领/斜肩'],
+  scene_outfits: [{scene:'通勤',tips:'衬衫+西装裤/半裙，配色以低饱和为主，鞋包简洁'},{scene:'约会',tips:'裙装或针织衫+牛仔裤，适当增加露肤度和精致配饰'},{scene:'休闲',tips:'卫衣/T恤+牛仔裤/运动裤，舒适为主，配色清爽'},{scene:'运动',tips:'运动内衣+legging+宽松外套，面料透气，颜色明快'}],
+  bloggers: [{name:'三木三木呢',platform:'小红书/B站',style:'法式优雅，通勤穿搭'},{name:'罗拉小姐',platform:'小红书/抖音',style:'小个子穿搭，显高技巧'},{name:'晚晚学姐',platform:'小红书/B站',style:'韩系简约，学生党'},{name:'黎贝卡的异想世界',platform:'微信公众号/小红书',style:'都市女性，品质穿搭'}]
+};
+
+const QUOTES = {
+  renmin_daily: [
+    {quote:'追光的人，终会光芒万丈。',category:'励志'},{quote:'无人问津也好，技不如人也罢，你都要试着安静下来，去做自己该做的事。',category:'励志'},{quote:'历尽天华成此景，人间万事出艰辛。',category:'奋斗'},{quote:'最慢的步伐不是跬步，而是徘徊；最快的脚步不是冲刺，而是坚持。',category:'奋斗'},{quote:'涓涓不塞，是为江河；源源不断，是为奋斗。',category:'奋斗'},{quote:'在心里种花，人生才不会荒芜。',category:'人生'},{quote:'于高山之巅，方见大河奔涌；于群峰之上，更觉长风浩荡。',category:'格局'},{quote:'时代的考题已经列出，我们的答卷正在写就。',category:'时代'},{quote:'参天之木，必有其根；怀山之水，必有其源。',category:'文化'},{quote:'平凡铸就伟大，英雄来自人民。',category:'人民'},{quote:'星光不问赶路人，时光不负有心人。',category:'励志'},{quote:'山高水长，怕什么来不及，慌什么到不了。',category:'人生'},{quote:'风起于青萍之末，浪成于微澜之间。',category:'积累'},{quote:'少年应有鸿鹄志，当骑骏马踏平川。',category:'志向'},{quote:'勇者不惧，智者不惑，仁者不忧。',category:'品格'}
+  ],
+  classic_books: [
+    {quote:'一个人可以被毁灭，但不能被打败。',book:'老人与海',author:'海明威'},{quote:'生活不可能像你想象得那么好，但也不会像你想象得那么糟。',book:'羊脂球',author:'莫泊桑'},{quote:'世界上只有一种真正的英雄主义，那就是在认清生活的真相后依然热爱生活。',book:'米开朗基罗传',author:'罗曼·罗兰'},{quote:'愿你出走半生，归来仍是少年。',book:'定风波',author:'苏轼/网络'},{quote:'满地都是六便士，他却抬头看见了月亮。',book:'月亮与六便士',author:'毛姆'},{quote:'我们终此一生，就是要摆脱他人的期待，找到真正的自己。',book:'无声告白',author:'伍绮诗'},{quote:'人生如逆旅，我亦是行人。',book:'临江仙',author:'苏轼'},{quote:'行到水穷处，坐看云起时。',book:'终南别业',author:'王维'},{quote:'山重水复疑无路，柳暗花明又一村。',book:'游山西村',author:'陆游'},{quote:'你若盛开，清风自来。',book:'林徽因传',author:'网络'},{quote:'每一个不曾起舞的日子，都是对生命的辜负。',book:'查拉图斯特拉如是说',author:'尼采'},{quote:'黑夜无论怎样悠长，白昼总会到来。',book:'麦克白',author:'莎士比亚'}
+  ]
+};
+
+/* ================= 存储 ================= */
+const STORAGE_KEY = 'kourou_workspace_v3';
+const CONFIG_KEY = 'kourou_config_v2';
+
+function loadData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) { const d = JSON.parse(raw); if (!d.archivedTasks) d.archivedTasks = []; return d; }
+  return {
+    tasks: DEFAULT_TASKS.map(t => ({ ...t, done: false })),
+    customTasks: [], workoutDone: {}, xhsNotes: [], xhsReviews: [], outfits: [],
+    archivedTasks: [], streak: 1, lastDate: new Date().toDateString()
+  };
+}
+function loadConfig() { const raw = localStorage.getItem(CONFIG_KEY); return raw ? JSON.parse(raw) : { supabaseUrl:'', supabaseKey:'', deviceName:'', connected:false }; }
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); if (cloudConfig.connected) scheduleCloudSync(); }
+function saveConfig() { localStorage.setItem(CONFIG_KEY, JSON.stringify(cloudConfig)); }
+
+let appData = loadData();
+let cloudConfig = loadConfig();
+
+/* ================= 提示 ================= */
+let toastTimer;
+function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2000); }
+
+/* ================= 草稿自动保存 ================= */
+let draftTimer;
+function autoSaveDraft() {
+  const draft = {
+    xhsNote: { title: val('xhs-note-title'), cover: val('xhs-note-cover'), title2: val('xhs-note-title2'), analysis: val('xhs-note-analysis') },
+    xhsPost: { title: val('xhs-post-title'), data: val('xhs-post-data'), review: val('xhs-post-review') },
+    outfit: { desc: val('outfit-desc'), scene: val('outfit-scene'), thought: val('outfit-thought') },
+    ts: Date.now()
+  };
+  localStorage.setItem('kourou_draft', JSON.stringify(draft));
+}
+function val(id) { const el = document.getElementById(id); return el ? el.value : ''; }
+function setVal(id, v) { const el = document.getElementById(id); if (el && v) el.value = v; }
+function loadDraft() {
+  const raw = localStorage.getItem('kourou_draft'); if (!raw) return;
+  try {
+    const d = JSON.parse(raw);
+    if (d.xhsNote) { setVal('xhs-note-title', d.xhsNote.title); setVal('xhs-note-cover', d.xhsNote.cover); setVal('xhs-note-title2', d.xhsNote.title2); setVal('xhs-note-analysis', d.xhsNote.analysis); }
+    if (d.xhsPost) { setVal('xhs-post-title', d.xhsPost.title); setVal('xhs-post-data', d.xhsPost.data); setVal('xhs-post-review', d.xhsPost.review); }
+    if (d.outfit) { setVal('outfit-desc', d.outfit.desc); setVal('outfit-scene', d.outfit.scene); setVal('outfit-thought', d.outfit.thought); }
+  } catch(e) {}
+}
+function clearDraft(section) {
+  const raw = localStorage.getItem('kourou_draft'); if (!raw) return;
+  const d = JSON.parse(raw);
+  if (section === 'xhsNote') d.xhsNote = {title:'',cover:'',title2:'',analysis:''};
+  if (section === 'xhsPost') d.xhsPost = {title:'',data:'',review:''};
+  if (section === 'outfit') d.outfit = {desc:'',scene:'',thought:''};
+  localStorage.setItem('kourou_draft', JSON.stringify(d));
+}
+
+/* ================= 导航 ================= */
+const navItems = document.querySelectorAll('.nav-item');
+const tabbarItems = document.querySelectorAll('.tabbar-item');
+const sections = document.querySelectorAll('.section');
+const pageTitle = document.getElementById('page-title');
+const titles = { home:'扣肉工作台', daily:'每日计划', workout:'运动矫正', xiaohongshu:'小红书运营', outfit:'每日穿搭', reading:'读书金句' };
+
+function switchSection(sec) {
+  navItems.forEach(n => n.classList.remove('active'));
+  tabbarItems.forEach(n => n.classList.remove('active'));
+  sections.forEach(s => s.classList.remove('active'));
+  const navEl = document.querySelector('.nav-item[data-section="'+sec+'"]');
+  if (navEl) navEl.classList.add('active');
+  const tabEl = document.querySelector('.tabbar-item[data-section="'+sec+'"]');
+  if (tabEl) tabEl.classList.add('active');
+  document.getElementById(sec).classList.add('active');
+  pageTitle.textContent = titles[sec];
+  document.querySelector('.content').scrollTop = 0;
+  renderAll();
+}
+
+navItems.forEach(item => item.addEventListener('click', () => switchSection(item.dataset.section)));
+tabbarItems.forEach(item => item.addEventListener('click', () => { if (item.dataset.section) switchSection(item.dataset.section); }));
+
+function quickAdd() { addTaskPrompt(); }
+
+/* ================= 日期问候 ================= */
+function updateDate() {
+  const now = new Date();
+  document.getElementById('current-date').textContent = now.toLocaleDateString('zh-CN', { year:'numeric', month:'long', day:'numeric', weekday:'long' });
+  const hour = now.getHours();
+  let greet = '晚上好';
+  if (hour < 12) greet = '早上好'; else if (hour < 18) greet = '下午好';
+  document.getElementById('greeting').textContent = greet;
+}
+
+/* ================= 首页模块 ================= */
+function renderHome() {
+  const done = appData.tasks.filter(t => t.done).length + appData.customTasks.filter(t => t.done).length;
+  const total = appData.tasks.length + appData.customTasks.length;
+  document.getElementById('overview-todo').textContent = total - done;
+  document.getElementById('overview-done').textContent = done;
+  document.getElementById('overview-rate').textContent = total ? Math.round(done / total * 100) + '%' : '0%';
+
+  const grid = document.getElementById('module-grid');
+  grid.innerHTML = MODULES.map(m => {
+    let count = '';
+    if (m.id === 'daily') count = String(total - done);
+    if (m.id === 'workout') count = String(WORKOUT_VIDEOS.length - Object.values(appData.workoutDone).filter(Boolean).length);
+    if (m.id === 'xiaohongshu') count = String(appData.xhsNotes.length);
+    if (m.id === 'outfit') count = String(appData.outfits.length);
+    if (m.id === 'reading') count = '∞';
+    return `
+      <div class="module-card" onclick="switchSection('${m.id}')" style="border-top:3px solid ${m.color}">
+        <div class="module-icon" style="background:${m.color}40">${m.icon}</div>
+        ${count && count !== '0' && count !== '∞' ? `<div class="module-count">${count}</div>` : ''}
+        <h3>${m.title}</h3>
+        <p>${m.desc}</p>
+      </div>`;
+  }).join('');
+}
+
+/* ================= 任务编辑 ================= */
+let editingTask = null;
+function openTaskModal(task, type) {
+  editingTask = { task, type };
+  document.getElementById('task-modal-title').textContent = type === 'add' ? '添加任务' : '编辑任务';
+  document.getElementById('edit-task-title').value = task ? task.title : '';
+  document.getElementById('edit-task-desc').value = task ? (task.desc || '') : '';
+  document.getElementById('edit-task-tag').value = task ? task.tag : '自定义';
+  document.getElementById('edit-task-delete').style.display = (type === 'edit' && task) ? 'inline-flex' : 'none';
+  document.getElementById('task-modal').classList.add('show');
+}
+function closeTaskModal() { document.getElementById('task-modal').classList.remove('show'); editingTask = null; }
+function saveTaskEdit() {
+  const title = document.getElementById('edit-task-title').value.trim();
+  const desc = document.getElementById('edit-task-desc').value.trim();
+  const tag = document.getElementById('edit-task-tag').value;
+  if (!title) return alert('请填写任务名称');
+  const tagClass = tag === '每日必做' ? 'tag-daily' : 'tag-extra';
+  if (editingTask.type === 'add') {
+    appData.customTasks.push({ id: 'c' + Date.now(), title, desc, tag, tagClass, done: false });
+    showToast('已添加任务');
+  } else {
+    Object.assign(editingTask.task, { title, desc, tag, tagClass });
+    showToast('已保存修改');
+  }
+  saveData(); renderAll(); closeTaskModal();
+}
+function deleteTask() {
+  if (!editingTask || !editingTask.task) return;
+  if (!confirm('确定删除这个任务吗？')) return;
+  const { task, type } = editingTask;
+  if (type === 'default') appData.tasks = appData.tasks.filter(t => t.id !== task.id);
+  else appData.customTasks = appData.customTasks.filter(t => t.id !== task.id);
+  saveData(); renderAll(); closeTaskModal(); showToast('已删除');
+}
+
+/* ================= 每日计划 ================= */
+function renderDaily() {
+  const dailyTasks = appData.tasks;
+  document.getElementById('daily-tasks').innerHTML = dailyTasks.map(t => `
+    <div class="task-item ${t.done ? 'done' : ''}" data-id="${t.id}" oncontextmenu="return false">
+      <div class="task-check" onclick="toggleTask('${t.id}')"></div>
+      <div class="task-body" onclick="openTaskModal(appData.tasks.find(x=>x.id==='${t.id}'), 'default')">
+        <div class="task-title">${t.title}</div>
+        <div class="task-meta">${t.desc}</div>
+        <span class="task-tag ${t.tagClass}">${t.tag}</span>
+      </div>
+    </div>`).join('');
+
+  const customContainer = document.getElementById('custom-tasks');
+  if (appData.customTasks.length === 0) { customContainer.innerHTML = ''; document.getElementById('custom-empty').style.display = 'block'; }
+  else {
+    document.getElementById('custom-empty').style.display = 'none';
+    customContainer.innerHTML = appData.customTasks.map(t => `
+      <div class="task-item ${t.done ? 'done' : ''}" data-id="${t.id}">
+        <div class="task-check" onclick="toggleCustomTask('${t.id}')"></div>
+        <div class="task-body" onclick="openTaskModal(appData.customTasks.find(x=>x.id==='${t.id}'), 'custom')">
+          <div class="task-title">${t.title}</div>
+          <div class="task-meta">${t.desc || ''}</div>
+          <span class="task-tag ${t.tagClass || 'tag-extra'}">${t.tag || '自定义'}</span>
+        </div>
+        <span class="task-delete" onclick="event.stopPropagation(); deleteCustomTask('${t.id}')">删除</span>
+      </div>`).join('');
+  }
+
+  // 绑定长按编辑
+  bindLongPress('daily-tasks', (el) => {
+    const id = el.dataset.id;
+    const task = appData.tasks.find(x => x.id === id);
+    if (task) openTaskModal(task, 'default');
+  });
+
+  const done = dailyTasks.filter(t => t.done).length + appData.customTasks.filter(t => t.done).length;
+  const total = dailyTasks.length + appData.customTasks.length;
+  document.getElementById('stat-todo').textContent = total - done;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-rate').textContent = total ? Math.round(done / total * 100) + '%' : '0%';
+  document.getElementById('daily-progress').textContent = `${done}/${total}`;
+  document.getElementById('stat-streak').textContent = appData.streak;
+  renderHistory();
+}
+
+function bindLongPress(containerId, callback) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  let timer = null;
+  container.querySelectorAll('.task-item').forEach(item => {
+    const start = (e) => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => { callback(item); timer = null; }, 600);
+    };
+    const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+    item.addEventListener('touchstart', start, {passive: true});
+    item.addEventListener('touchend', cancel);
+    item.addEventListener('touchmove', cancel);
+    item.addEventListener('touchcancel', cancel);
+  });
+}
+
+function toggleTask(id) { const t = appData.tasks.find(x => x.id === id); if (t) { t.done = !t.done; saveData(); renderAll(); if (t.done) showToast('✓ 已完成'); } }
+function toggleCustomTask(id) { const t = appData.customTasks.find(x => x.id === id); if (t) { t.done = !t.done; saveData(); renderAll(); if (t.done) showToast('✓ 已完成'); } }
+function addTaskPrompt() { openTaskModal(null, 'add'); }
+function deleteCustomTask(id) { if (!confirm('确定删除这个任务吗？')) return; appData.customTasks = appData.customTasks.filter(x => x.id !== id); saveData(); renderAll(); }
+function resetToday() {
+  if (!confirm('确定刷新今日任务？已完成的任务将归档。')) return;
+  const today = new Date().toLocaleDateString('zh-CN');
+  const doneTasks = [
+    ...appData.tasks.filter(t => t.done).map(t => ({ title: t.title, desc: t.desc, tag: t.tag, done: true })),
+    ...appData.customTasks.filter(t => t.done).map(t => ({ title: t.title, desc: t.desc || '', tag: t.tag || '自定义', done: true }))
+  ];
+  if (doneTasks.length > 0) appData.archivedTasks.push({ date: today, ts: Date.now(), tasks: doneTasks });
+  appData.tasks.forEach(t => t.done = false);
+  appData.customTasks.forEach(t => t.done = false);
+  appData.workoutDone = {};
+  saveData(); renderAll(); showToast('今日已刷新');
+}
+
+/* ================= 历史归档 ================= */
+function renderHistory() {
+  const container = document.getElementById('history-container');
+  if (!appData.archivedTasks || appData.archivedTasks.length === 0) { container.innerHTML = '<div class="empty-state">暂无历史记录</div>'; return; }
+  const sorted = [...appData.archivedTasks].sort((a, b) => b.ts - a.ts);
+  container.innerHTML = sorted.map((g, i) => `
+    <div class="history-group ${i === 0 ? 'open' : ''}">
+      <div class="history-header" onclick="this.parentElement.classList.toggle('open')">
+        <span class="history-date">📅 ${g.date}</span>
+        <span style="font-size:12px;color:var(--text-sub)">完成 ${g.tasks.length} 项</span>
+        <span class="history-toggle">▶</span>
+      </div>
+      <div class="history-body">${g.tasks.map(t => `
+        <div class="history-task done"><div class="task-check"></div><div><strong>${t.title}</strong>${t.desc ? '<br><span style="color:var(--text-sub);font-size:12px">' + t.desc + '</span>' : ''}</div></div>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+/* ================= 运动 ================= */
+function renderWorkout() {
+  document.getElementById('workout-videos').innerHTML = WORKOUT_VIDEOS.map(v => {
+    const done = appData.workoutDone[v.id];
+    return `<div class="video-card"><div class="video-title">${v.title}</div><div class="video-meta"><span class="badge badge-green">${v.platform}</span><span class="badge badge-orange">${v.target}</span><span class="badge badge-blue">${v.duration}</span></div><div class="video-points">${v.points}</div><div class="video-actions"><a class="btn btn-primary" href="${v.url}" target="_blank">▶ 跟练</a><button class="btn ${done ? 'btn-primary' : 'btn-outline'}" onclick="toggleWorkout('${v.id}')">${done ? '✓ 已打卡' : '打卡'}</button></div></div>`;
+  }).join('');
+  const doneCount = Object.values(appData.workoutDone).filter(Boolean).length;
+  document.getElementById('workout-progress').textContent = `${doneCount}/${WORKOUT_VIDEOS.length}`;
+}
+function toggleWorkout(id) { appData.workoutDone[id] = !appData.workoutDone[id]; saveData(); renderAll(); }
+
+/* ================= 小红书 ================= */
+function renderXhsMethod() {
+  const secs = [
+    { title:'🎨 爆款封面要素', items:XHS_METHOD.cover_elements },
+    { title:'✍️ 爆款标题套路', items:XHS_METHOD.title_formulas },
+    { title:'📄 内容结构', items:XHS_METHOD.content_structure },
+    { title:'🔁 二创借鉴思路', items:XHS_METHOD.recreation_tips },
+    { title:'📊 复盘框架', items:XHS_METHOD.review_checklist }
+  ];
+  document.getElementById('xhs-method').innerHTML = secs.map(s => `<div class="tip-card"><div class="tip-title">${s.title}</div><ul class="tip-list">${s.items.map(i => `<li>${i}</li>`).join('')}</ul></div>`).join('');
+}
+function renderXhsNotes() {
+  const container = document.getElementById('xhs-notes');
+  if (appData.xhsNotes.length === 0) { container.innerHTML = '<div class="empty-state">还没有拆解记录</div>'; return; }
+  container.innerHTML = appData.xhsNotes.map(n => `<div class="record-item"><div class="record-header"><span class="record-title">${n.title}</span><span class="record-date">${n.date}<span class="delete-btn" onclick="deleteXhsNote('${n.id}')">删除</span></span></div><div class="record-body"><strong>封面：</strong>${n.cover}<br><strong>标题套路：</strong>${n.titlePattern}<br><strong>拆解：</strong>${n.analysis}</div></div>`).join('');
+}
+function addXhsNote() {
+  const title = document.getElementById('xhs-note-title').value.trim();
+  const cover = document.getElementById('xhs-note-cover').value.trim();
+  const titlePattern = document.getElementById('xhs-note-title2').value.trim();
+  const analysis = document.getElementById('xhs-note-analysis').value.trim();
+  if (!title) return alert('请填写笔记标题');
+  appData.xhsNotes.unshift({ id:'xn'+Date.now(), title, cover, titlePattern, analysis, date:new Date().toLocaleDateString('zh-CN') });
+  saveData(); ['xhs-note-title','xhs-note-cover','xhs-note-title2','xhs-note-analysis'].forEach(id => document.getElementById(id).value = ''); clearDraft('xhsNote'); renderAll(); showToast('已保存拆解');
+}
+function deleteXhsNote(id) { if (!confirm('删除这条拆解？')) return; appData.xhsNotes = appData.xhsNotes.filter(x => x.id !== id); saveData(); renderAll(); }
+
+function renderXhsReviews() {
+  const container = document.getElementById('xhs-reviews');
+  if (appData.xhsReviews.length === 0) { container.innerHTML = '<div class="empty-state">还没有复盘记录</div>'; return; }
+  container.innerHTML = appData.xhsReviews.map(r => `<div class="record-item"><div class="record-header"><span class="record-title">${r.title}</span><span class="record-date">${r.date}<span class="delete-btn" onclick="deleteXhsReview('${r.id}')">删除</span></span></div><div class="record-body"><strong>数据：</strong>${r.data}<br><strong>复盘：</strong>${r.review}</div></div>`).join('');
+}
+function addXhsReview() {
+  const title = document.getElementById('xhs-post-title').value.trim();
+  const data = document.getElementById('xhs-post-data').value.trim();
+  const review = document.getElementById('xhs-post-review').value.trim();
+  if (!title) return alert('请填写发布内容标题');
+  appData.xhsReviews.unshift({ id:'xr'+Date.now(), title, data, review, date:new Date().toLocaleDateString('zh-CN') });
+  saveData(); ['xhs-post-title','xhs-post-data','xhs-post-review'].forEach(id => document.getElementById(id).value = ''); clearDraft('xhsPost'); renderAll(); showToast('已保存复盘');
+}
+function deleteXhsReview(id) { if (!confirm('删除这条复盘？')) return; appData.xhsReviews = appData.xhsReviews.filter(x => x.id !== id); saveData(); renderAll(); }
+
+/* ================= 穿搭 ================= */
+function renderOutfitKnowledge() {
+  document.getElementById('outfit-knowledge').innerHTML = `
+    <div class="tip-card"><div class="tip-title">🎨 色彩搭配公式</div><ul class="tip-list">${OUTFIT_KNOWLEDGE.color_formulas.map(i => `<li>${i}</li>`).join('')}</ul></div>
+    <div class="tip-card"><div class="tip-title">👕 基础单品清单</div><ul class="tip-list">${OUTFIT_KNOWLEDGE.basic_items.map(i => `<li>${i}</li>`).join('')}</ul></div>
+    <div class="tip-card"><div class="tip-title">🧍 身材扬长避短</div><ul class="tip-list">${OUTFIT_KNOWLEDGE.body_type_tips.map(i => `<li>${i}</li>`).join('')}</ul></div>
+    <div class="tip-card"><div class="tip-title">🌆 场景穿搭</div><ul class="tip-list">${OUTFIT_KNOWLEDGE.scene_outfits.map(o => `<li><strong>${o.scene}：</strong>${o.tips}</li>`).join('')}</ul></div>
+    <div class="tip-card"><div class="tip-title">⭐ 推荐穿搭博主</div><ul class="tip-list">${OUTFIT_KNOWLEDGE.bloggers.map(b => `<li><strong>${b.name}</strong>（${b.platform}）— ${b.style}</li>`).join('')}</ul></div>`;
+}
+function renderOutfitRecords() {
+  const container = document.getElementById('outfit-records');
+  if (appData.outfits.length === 0) { container.innerHTML = '<div class="empty-state">还没有穿搭记录</div>'; return; }
+  container.innerHTML = appData.outfits.map(o => `<div class="record-item"><div class="record-header"><span class="record-title">${o.scene} · ${o.desc}</span><span class="record-date">${o.date}<span class="delete-btn" onclick="deleteOutfit('${o.id}')">删除</span></span></div><div class="record-body">${o.thought}</div></div>`).join('');
+}
+function addOutfit() {
+  const desc = document.getElementById('outfit-desc').value.trim();
+  const scene = document.getElementById('outfit-scene').value.trim();
+  const thought = document.getElementById('outfit-thought').value.trim();
+  if (!desc) return alert('请填写穿搭内容');
+  appData.outfits.unshift({ id:'o'+Date.now(), desc, scene, thought, date:new Date().toLocaleDateString('zh-CN') });
+  saveData(); ['outfit-desc','outfit-scene','outfit-thought'].forEach(id => document.getElementById(id).value = ''); clearDraft('outfit'); renderAll(); showToast('已保存穿搭');
+}
+function deleteOutfit(id) { if (!confirm('删除这条穿搭记录？')) return; appData.outfits = appData.outfits.filter(x => x.id !== id); saveData(); renderAll(); }
+
+/* ================= 金句 ================= */
+const allQuotes = [
+  ...QUOTES.renmin_daily.map(q => ({ ...q, type:'人民日报', source:'人民日报' })),
+  ...QUOTES.classic_books.map(q => ({ ...q, type:'经典书籍', source:`${q.book} · ${q.author}` }))
+];
+let currentFilter = '全部';
+const categories = ['全部','励志','奋斗','人生','经典书籍'];
+function renderQuoteTabs() { document.getElementById('quote-tabs').innerHTML = categories.map(c => `<div class="tab ${c===currentFilter?'active':''}" onclick="setQuoteFilter('${c}')">${c}</div>`).join(''); }
+function setQuoteFilter(c) { currentFilter = c; renderQuoteTabs(); renderQuoteGrid(); }
+function renderQuoteGrid() {
+  const container = document.getElementById('quote-grid');
+  const filtered = currentFilter==='全部' ? allQuotes : (currentFilter==='经典书籍' ? allQuotes.filter(q=>q.type==='经典书籍') : allQuotes.filter(q=>q.category===currentFilter));
+  container.innerHTML = filtered.map(q => `<div class="quote-card">${q.quote}<div class="q-source">— ${q.source}</div></div>`).join('');
+}
+function randomQuote() { const q = allQuotes[Math.floor(Math.random() * allQuotes.length)]; document.getElementById('quote-today').innerHTML = `${q.quote}<div class="quote-source">— ${q.source}</div>`; }
+
+/* ================= 备份/同步 ================= */
+function exportData() { const blob = new Blob([JSON.stringify(appData, null, 2)], { type:'application/json' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `扣肉工作台备份_${new Date().toLocaleDateString('zh-CN')}.json`; a.click(); URL.revokeObjectURL(url); showToast('备份已下载'); }
+let cloudSyncTimer;
+function scheduleCloudSync() { clearTimeout(cloudSyncTimer); cloudSyncTimer = setTimeout(() => pushToCloud(), 3000); }
+function updateSyncUI() {}
+function openSyncModal() { document.getElementById('sync-modal').classList.add('show'); }
+function closeSyncModal() { document.getElementById('sync-modal').classList.remove('show'); }
+async function connectCloud() {
+  const url = document.getElementById('supabase-url').value.trim();
+  const key = document.getElementById('supabase-key').value.trim();
+  const deviceName = document.getElementById('device-name').value.trim() || '本机';
+  if (!url || !key) return alert('请填写 Supabase URL 和 Key');
+  showToast('正在连接...');
+  try {
+    const res = await fetch(url + '/rest/v1/kourou_data?select=id&limit=1', { headers: { 'apikey': key, 'Authorization': 'Bearer ' + key } });
+    if (res.status === 200 || res.status === 400) {
+      cloudConfig = { supabaseUrl: url, supabaseKey: key, deviceName, connected: true }; saveConfig(); closeSyncModal(); showToast('✓ 云端已连接'); await pullFromCloud(); await pushToCloud();
+    } else if (res.status === 404) {
+      const created = await createCloudTable(url, key);
+      if (created) { cloudConfig = { supabaseUrl: url, supabaseKey: key, deviceName, connected: true }; saveConfig(); closeSyncModal(); await pushToCloud(); showToast('✓ 已连接并创建数据表'); }
+      else alert('连接成功，但数据表创建失败。');
+    } else alert('连接失败，HTTP状态：' + res.status);
+  } catch(e) { alert('连接出错：' + e.message); }
+}
+async function createCloudTable(url, key) { try { const res = await fetch(url + '/rest/v1/rpc/exec_sql', { method: 'POST', headers: { 'apikey': key, 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify({ sql: 'CREATE TABLE IF NOT EXISTS kourou_data (id text primary key, data jsonb, updated_at timestamp default now());' }) }); return res.ok; } catch(e) { return false; } }
+async function pushToCloud() { if (!cloudConfig.connected) return; try { const payload = { id: 'main', data: appData, updated_at: new Date().toISOString() }; await fetch(cloudConfig.supabaseUrl + '/rest/v1/kourou_data?id=eq.main', { method: 'DELETE', headers: { 'apikey': cloudConfig.supabaseKey, 'Authorization': 'Bearer ' + cloudConfig.supabaseKey } }); await fetch(cloudConfig.supabaseUrl + '/rest/v1/kourou_data', { method: 'POST', headers: { 'apikey': cloudConfig.supabaseKey, 'Authorization': 'Bearer ' + cloudConfig.supabaseKey, 'Content-Type': 'application/json', 'Prefer': 'return=minimal' }, body: JSON.stringify(payload) }); } catch(e) {} }
+async function pullFromCloud() { if (!cloudConfig.connected) return; try { const res = await fetch(cloudConfig.supabaseUrl + '/rest/v1/kourou_data?id=eq.main&select=data', { headers: { 'apikey': cloudConfig.supabaseKey, 'Authorization': 'Bearer ' + cloudConfig.supabaseKey } }); const json = await res.json(); if (json && json.length > 0 && json[0].data && confirm('云端已有数据，是否拉取覆盖本地？')) { appData = { ...appData, ...json[0].data }; if (!appData.archivedTasks) appData.archivedTasks = []; saveData(); renderAll(); showToast('已拉取云端数据'); } } catch(e) {} }
+function disconnectCloud() { if (!confirm('断开云端连接？')) return; cloudConfig = { supabaseUrl: '', supabaseKey: '', deviceName: '', connected: false }; saveConfig(); closeSyncModal(); showToast('已断开云端'); }
+
+/* ================= 连续打卡 ================= */
+function checkStreak() {
+  const today = new Date().toDateString();
+  if (appData.lastDate !== today) {
+    const last = new Date(appData.lastDate);
+    const now = new Date();
+    const diff = Math.floor((now - last) / (1000 * 60 * 60 * 24));
+    if (diff === 1) appData.streak += 1; else if (diff > 1) appData.streak = 1;
+    appData.lastDate = today; saveData();
+  }
+}
+
+/* ================= 渲染全部 ================= */
+function renderAll() {
+  renderHome();
+  renderDaily();
+  renderWorkout();
+  renderXhsMethod();
+  renderXhsNotes();
+  renderXhsReviews();
+  renderOutfitKnowledge();
+  renderOutfitRecords();
+  renderQuoteTabs();
+  renderQuoteGrid();
+}
+
+/* ================= 启动 ================= */
+updateDate();
+checkStreak();
+loadDraft();
+renderAll();
+randomQuote();
+
+setTimeout(() => {
+  const splash = document.getElementById('splash');
+  if (splash) { splash.style.opacity = '0'; setTimeout(() => splash.remove(), 500); }
+}, 600);
+
+window.addEventListener('beforeunload', () => { appData._lastUpdate = Date.now(); saveData(); });
+document.addEventListener('input', (e) => { if (e.target.matches('input[type=text], textarea')) { clearTimeout(draftTimer); draftTimer = setTimeout(autoSaveDraft, 1000); } });
+</script>
+</body>
+</html>
